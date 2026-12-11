@@ -1,0 +1,366 @@
+/* ==== GLOBAL ==== */
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(120deg, #2a2a2a, #111111);
+    transition: background 0.3s ease, color 0.3s ease;
+    margin: 20px;
+}
+
+.img-offline {
+    max-width: 40%;
+    height: auto;
+    border-radius: 10px;
+    display: block;
+    margin: 0 auto;
+}
+
+/* ==== LIGHT MODE ==== */
+.light-mode {
+    background: #f8f9fa !important;
+    color: #212529 !important;
+}
+.light-mode .navbar {
+    background: #ffffff !important;
+    border-bottom: 1px solid #ddd;
+}
+.light-mode .navbar .nav-link {
+    color: #212529 !important;
+}
+.light-mode .dropdown-menu {
+    background: #ffffff !important;
+}
+.light-mode .dropdown-item:hover {
+    background: #eaeaea !important;
+}
+
+/* ==== GRID STREAMING ==== */
+/* Container grid JANGAN pakai 1fr biar card tidak melebar */
+#grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 520px));
+    gap: 22px;
+    padding: 10px;
+    justify-content: center;
+}
+
+/* ==== CARD CAMERA (glassmorphism 1x aja, tanpa duplikat) ==== */
+.cam {
+    backdrop-filter: blur(14px) saturate(180%);
+    -webkit-backdrop-filter: blur(14px) saturate(180%);
+    background: rgba(10, 10, 20, 0.55);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 14px;
+
+    box-shadow: 0 0 18px rgba(0,255,255,0.25),
+                inset 0 0 8px rgba(0,200,255,0.2);
+    transition: transform 0.2s ease-in-out;
+
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.cam:hover {
+    transform: scale(1.02);
+}
+
+/* ==== TITLE CARD ==== */
+.cam h3 {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #0ff, #05f, #f0f, #0ff);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: neonMove 5s linear infinite;
+    margin-bottom: 10px;
+}
+
+@keyframes neonMove {
+  0% { background-position: 0% 50% }
+  100% { background-position: 300% 50% }
+}
+
+/* ==== AREA STREAMING VIDEO ==== */
+.canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;   /* rasio video */
+    background: black;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(0,255,255,0.2);
+}
+
+.canvas-wrap iframe{
+    width:100%;
+    height:100%;
+    border:none;
+    display:block;
+    object-fit: cover;
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* ==== LOADING OVERLAY ==== */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  background: rgba(0,0,0,0.7);
+  color: cyan;
+  z-index: 2;
+}
+
+/* ==== LIVE INDICATOR ==== */
+.live-indicator {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: rgba(0,255,255,0.15);
+  border: 1px solid rgba(0,255,255,0.35);
+  color: #0ff;
+  box-shadow: 0 0 10px #0ff, inset 0 0 4px #0ff;
+}
+
+/* ==== REC INDICATOR ==== */
+.rec-indicator {
+  position:absolute;
+  top:10px;
+  right:10px;
+  left: auto;
+
+  background:rgba(0,0,0,0.7);
+  color:white;
+  
+  padding:4px 10px;
+  border-radius:6px;
+
+  font-size:12px;
+  font-weight:600;  
+  
+  display:inline-flex;
+  align-items:center;
+  gap: 6px;
+
+  width:fit-content;          /* supaya tidak panjang */
+  max-width: max-content;        /* supaya tidak melebar */
+}
+
+.rec-indicator::before{
+  content:"";
+  width:8px;
+  height:8px;
+  background:#ff0000;
+  border-radius:50%;
+  display:inline-block;
+  animation:blinkLive 1s infinite;
+}
+
+@keyframes blinkLive{
+  0%{opacity:1}
+  50%{opacity:0.3}
+  100%{opacity:1}
+}
+
+/* ==== BUTTON AREA ==== */
+.actions {
+  display: flex;
+  flex-wrap: wrap;   /* penting */
+  gap: 6px;
+  margin-top: 12px;
+  justify-content: center;
+}
+
+.actions button {
+  border: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+  min-width: 80px;   /* sebelumnya 110px */
+  flex: 1 1 auto;
+}
+
+.actions button:hover:not(:disabled) {
+  filter: brightness(1.2);
+}
+
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==== BUTTON WARNA ==== */
+#btn-preview, #btn-preview-* {
+  background: #17bf17;
+  color: white;
+}
+#btn-stop, #btn-stop-* {
+  background: #1e0606;
+  color: white;
+}
+#btn-rec, #btn-rec-* {
+  background: #c51616;
+  color: white;
+}
+#btn-stoprec, #btn-stoprec-* {
+  background: #ffcccc;
+  color: #800;
+}
+
+body.dark-mode {
+    background-color: #1e1e1e !important;
+    color: #eee !important;
+  }
+
+  .dark-mode .sidebar {
+    background: #111 !important;
+  }
+
+  .dark-mode .sidebar .nav-link {
+    color: #ccc !important;
+  }
+
+  .dark-mode .sidebar .nav-link:hover {
+    background: #222;
+  }
+
+  .dark-mode .navbar {
+    background: #222 !important;
+  }
+
+  .dark-mode .card {
+    background: #2a2a2a !important;
+    color: #eee;
+    border-color: #444;
+  }
+
+  .dark-mode .dropdown-menu {
+    background: #2d2d2d !important;
+    color: #eee;
+  }
+
+  /* === FIX DATATABLES AGAR TETAP LIGHT WALAU DARK MODE === */
+
+/* Wrapper utama */
+.dark-mode .dataTables_wrapper {
+  background: #ffffff !important;
+  color: #000 !important;
+  border-color: #ddd !important;
+}
+
+/* Table */
+.dark-mode table.dataTable {
+  background: #ffffff !important;
+  color: #000 !important;
+}
+
+.dark-mode table.dataTable th,
+.dark-mode table.dataTable td {
+  background: #ffffff !important;
+  color: #000 !important;
+  border-color: #ccc !important;
+}
+
+/* Header Tabel */
+.dark-mode table.dataTable thead th {
+  background: #f8f9fc !important; /* warna header light */
+  color: #000 !important;
+}
+
+/* Search, Dropdown Limit */
+.dark-mode .dataTables_wrapper select,
+.dark-mode .dataTables_wrapper input {
+  background: #ffffff !important;
+  color: #000 !important;
+  border: 1px solid #aaa !important;
+}
+
+/* Pagination */
+.dark-mode .dataTables_wrapper .dataTables_paginate {
+  background: #ffffff !important;
+}
+
+.dark-mode .dataTables_wrapper .paginate_button {
+  background: #ffffff !important;
+  color: #000 !important;
+  border: 1px solid #ccc !important;
+}
+
+.dark-mode .dataTables_wrapper .paginate_button.current {
+  background: #4e73df !important;
+  color: #fff !important;
+}
+
+/* Info text */
+.dark-mode .dataTables_info {
+  color: #000 !important;
+}
+
+/* Card / Box pembungkus tabel */
+.dark-mode .card,
+.dark-mode .card-body,
+.dark-mode .table-responsive,
+.dark-mode .dataTables_wrapper .row {
+  background: #ffffff !important;
+  color: #000 !important;
+}
+
+.live-indicator{
+  position:absolute;
+  top:10px;
+  right:10px;
+  left: auto;
+
+  background:rgba(0,0,0,0.7);
+  color:white;
+  
+  padding:4px 10px;
+  border-radius:6px;
+
+  font-size:12px;
+  font-weight:600;  
+  
+  display:inline-flex;
+  align-items:center;
+  gap: 6px;
+
+  width:fit-content;          /* supaya tidak panjang */
+  max-width: max-content;        /* supaya tidak melebar */
+  /* box-shadow:0 0 2px 6px rgba(0,0,0,0.5); */
+}
+
+.live-indicator::before{
+  content:"";
+  width:8px;
+  height:8px;
+  background:#00ff4c;
+  border-radius:50%;
+  display:inline-block;
+  animation:blinkLive 1s infinite;
+}
+
+@keyframes blinkLive{
+  0%{opacity:1}
+  50%{opacity:0.3}
+  100%{opacity:1}
+}

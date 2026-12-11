@@ -1,0 +1,10 @@
+<% if (stream.groups.length < 1) { %>
+        <div id ="no-camera" class="p-4 text-center">
+          <h2 class="text-muted">Streaming Not Found<img src="/img/drone-bg-white.png" class="img-offline"></h4>
+        </div>
+      <% } else { %>
+
+    <!-- GRID -->
+    <div id="grid" class="grid mt-3"></div>
+    <script src="/js/group.js"></script>
+<% } %>

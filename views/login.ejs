@@ -1,0 +1,74 @@
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("expired") === "1") {
+    Swal.fire({
+      icon: 'warning',
+      title: 'Session Habis',
+      text: 'Silakan login kembali',
+      timer: 1000,
+      showConfirmButton: false,
+    });
+  }
+</script>
+
+<% if (error.length !== 0) { %>
+        <script>
+          Swal.fire({
+            icon: 'error',
+            title: 'Gagal!',
+            text: '<%= error %>',
+            customClass: {
+               popup: 'swal-small'
+            },
+            timer: 2000,
+            showConfirmButton: false
+          });
+        </script>
+      <% } %>
+
+      <% if (msg.length !== 0) { %>
+        <script>
+          Swal.fire({
+            icon: 'success',
+            title: 'Berhasil',
+            text: '<%= msg %>',
+            customClass: {
+               popup: 'swal-small'
+            },
+            timer: 2000,
+            showConfirmButton: false
+          });
+        </script>
+      <% } %>
+      
+<div class="center login-container">
+
+    <h1 class="center login-title">Login</h1>
+
+    <form method="post" action="/login" id="loginForm">
+
+        <div class="inputbox">
+            <input type="email" name="email" required>
+            <span>Email</span>
+        </div>
+
+        <div class="inputbox">
+            <input type="password" name="password" required>
+            <span>Password</span>
+        </div>
+
+        <div class="inputbox">
+            <button class="btn btn-outline-success btn-login" type="submit">
+                Login
+            </button>
+        </div>
+
+        <div class="links login-links">
+            <a href="/register">Register akun</a>
+            <a href="/lupa-password">Lupa password?</a>
+        </div>
+
+    </form>
+
+</div>

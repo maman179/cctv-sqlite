@@ -1,0 +1,168 @@
+<body id="page-top">
+  <!-- Page Wrapper -->
+
+  <!-- Sidebar -->
+  <ul
+    class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion"
+    id="accordionSidebar"
+  >
+    <!-- Sidebar - Brand -->
+    <a
+      class="sidebar-brand d-flex align-items-center justify-content-center"
+      href="/"
+    >
+      <div class="sidebar-brand-icon rotate-n-15">
+        <i class="bi bi-webcam-fill"></i>
+      </div>
+      <div class="sidebar-brand-text mx-3">Live <sup>Cam</sup></div>
+    </a>
+
+    <!-- Divider -->
+    <hr class="sidebar-divider my-0" />
+
+    <!-- Nav Item - Dashboard -->
+    <li class="nav-item">
+      <a class="nav-link" href="/">
+        <i class="fas fa-fw fa-tachometer-alt"></i>
+        <span>Dashboard</span></a
+      >
+    </li>
+
+    <!-- Divider -->
+    <hr class="sidebar-divider" />
+
+    <!-- Heading -->
+    <div class="sidebar-heading">Interface</div>
+
+    <!-- Nav Item - Pages Collapse Menu -->
+    <li class="nav-item">
+      <a
+        class="nav-link collapsed"
+        href="#"
+        data-toggle="collapse"
+        data-target="#collapseTwo"
+        aria-expanded="true"
+        aria-controls="collapseTwo"
+      >
+        <i class="bi bi-folder2-open"></i>
+        <span>Directory</span>
+      </a>
+      <div
+        id="collapseTwo"
+        class="collapse"
+        aria-labelledby="headingTwo"
+        data-parent="#accordionSidebar"
+      >
+        <div class="bg-white py-2 collapse-inner rounded">
+          <h6 class="collapse-header" href="#">Records</h6>
+          <a class="collapse-item" href="/videos"
+            ><i class="bi bi-film"></i> File Records</a
+          >
+        </div>
+      </div>
+    </li>
+
+    <!-- Nav Item - Utilities Collapse Menu -->
+    <li class="nav-item">
+      <a
+        class="nav-link collapsed"
+        href="#"
+        data-toggle="collapse"
+        data-target="#collapseUtilities"
+        aria-expanded="true"
+        aria-controls="collapseUtilities"
+      >
+        <i class="bi bi-camera-reels-fill"></i>
+        <span>Cameras</span>
+      </a>
+      <div
+        id="collapseUtilities"
+        class="collapse"
+        aria-labelledby="headingUtilities"
+        data-parent="#accordionSidebar"
+      >
+        <div class="bg-white py-2 collapse-inner rounded">
+          <h6 class="collapse-header">Menu :</h6>
+          <a class="collapse-item" href="/add-streaming"
+            ><i class="bi bi-people"></i> Add Streaming</a
+          >
+          <a class="dropdown-item scanBtn" href="/scan">
+            <i class="bi bi-search"></i> Scan Cameras</a
+          >
+          <a
+            class="collapse-item"
+            href="#"
+            data-bs-toggle="modal"
+            data-bs-target="#modalAddCamera"
+            ><i class="bi bi-folder-plus"></i> Add Manual Camera</a
+          >
+        </div>
+      </div>
+    </li>
+
+    <!-- Divider -->
+    <hr class="sidebar-divider d-none d-md-block" />
+
+    <!-- Sidebar Toggler (Sidebar) -->
+    <div class="text-center d-none d-md-inline">
+      <button class="rounded-circle border-0" id="sidebarToggle"></button>
+    </div>
+  </ul>
+  <!-- End of Sidebar -->
+  <script src="/gsap/gsap.min.js"></script>
+  <script src="/js/gsap-animation.js"></script>
+
+  <script>
+    document
+      .getElementById("remoteScanForm")
+      .addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const form = new FormData(this);
+        const button = document.getElementById("remoteScanButton");
+        const resultBox = document.getElementById("remoteScanResult");
+
+        const data = Object.fromEntries(form.entries());
+
+        button.disabled = true;
+        button.innerHTML = "Memindai kamera...";
+        resultBox.innerHTML = "";
+
+        try {
+          const response = await fetch("/remote-scan", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error(result.message || "Remote Scan gagal");
+          }
+
+          resultBox.innerHTML = `
+      <div class="alert alert-success">
+        <strong>Berhasil!</strong><br>
+        ${result.message}
+      </div>
+    `;
+
+          setTimeout(() => {
+            window.location.href = "/list";
+          }, 1500);
+        } catch (error) {
+          resultBox.innerHTML = `
+      <div class="alert alert-danger">
+        ${error.message}
+      </div>
+    `;
+        } finally {
+          button.disabled = false;
+          button.innerHTML = '<i class="bi bi-search"></i> Mulai Remote Scan';
+        }
+      });
+  </script>
+</body>

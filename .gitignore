@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Vendor
+public/vendor/
+public/js/sweetalert/
+
+# Video Recording
+*.mp4
+*.ts
+
+# MediaMTX Configuration
+mediamtx.yml
+mediamtx.exe
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Build
+dist/
+build/
+release/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

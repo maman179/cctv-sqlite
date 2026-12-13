@@ -30,6 +30,7 @@ import recordingRoutes from "../routes/recordingRoutes.js";
 import aboutRoutes from "../routes/aboutRoutes.js";
 import streamingRoutes from "../routes/streamingRoutes.js";
 import espRoutes from "../routes/espRoutes.js";
+import nvrRoutes from "../routes/nvrRoutes.js";
 import apiRoutes from "../routes/api.js";
 
 dotenv.config();
@@ -112,6 +113,8 @@ app.use("/", streamingRoutes);
 app.use("/", videoRoutes);
 
 app.use("/", recordingRoutes);
+
+app.use("/nvr", nvrRoutes);
 
 app.use("/api/esp", espRoutes);
 

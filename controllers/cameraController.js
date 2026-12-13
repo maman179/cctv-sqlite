@@ -185,13 +185,17 @@ export const saveManualCamera = async (req, res) => {
 // FORM TAMBAH KAMERA HASIL SCAN
 export const addScannedCameraForm = (req, res) => {
   try {
-    const camera = db
+    const cameras = db
       .prepare(
         `
-      SELECT * FROM cameras WHERE cameraid = ?
-    `,
+    SELECT DISTINCT c.*
+    FROM cameras c
+    JOIN user_cameras uc ON uc.cameraid = c.cameraid
+    WHERE uc.userid = ?
+    ORDER BY c.cameraid DESC
+  `,
       )
-      .get(req.params.id);
+      .all(userId);
 
     if (!camera) {
       return res.status(404).send("Camera not found");
@@ -330,7 +334,6 @@ export const saveScannedCamera = async (req, res) => {
   }
 };
 
-// VALIDASI EDIT KAMERA
 // VALIDASI EDIT KAMERA
 export const validateUpdateCamera = [
   body("name").custom((value, { req }) => {

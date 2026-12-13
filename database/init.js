@@ -63,6 +63,48 @@ db.exec(`
   FOREIGN KEY (cameraid) REFERENCES cameras(cameraid) ON DELETE CASCADE,
   UNIQUE(userid, cameraid)
 );
+
+  CREATE TABLE IF NOT EXISTS nvrs (
+    nvrid INTEGER PRIMARY KEY AUTOINCREMENT,
+    userid INTEGER NOT NULL,
+    name TEXT,
+    brand TEXT,
+    ip TEXT NOT NULL,
+    port TEXT DEFAULT '80',
+    rtsp_port TEXT DEFAULT '554',
+    username TEXT,
+    password TEXT,
+    model TEXT,
+    firmwareVersion TEXT,
+    serialNumber TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (userid) REFERENCES users(userid)
+      ON DELETE CASCADE,
+
+    UNIQUE(userid, ip)
+  );
+
+  CREATE TABLE IF NOT EXISTS nvr_channels (
+    channelid INTEGER PRIMARY KEY AUTOINCREMENT,
+    nvrid INTEGER NOT NULL,
+    channel_number INTEGER NOT NULL,
+    name TEXT,
+    ip TEXT,
+    rtsp TEXT,
+    rtsp1 TEXT,
+    cameraid INTEGER,
+    status TEXT DEFAULT 'unknown',
+
+    FOREIGN KEY (nvrid) REFERENCES nvrs(nvrid)
+      ON DELETE CASCADE,
+
+    FOREIGN KEY (cameraid) REFERENCES cameras(cameraid)
+      ON DELETE SET NULL,
+
+    UNIQUE(nvrid, channel_number)
+  );
+
 `);
 
 console.log("SQLite database initialized");

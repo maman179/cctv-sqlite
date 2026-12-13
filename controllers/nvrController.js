@@ -1,10 +1,12 @@
 import onvif from "node-onvif";
 import db from "../database/sqlite.js";
 
-// STATUS SCAN NVR
+// STATUS SCAN NVR PER USER
 const nvrScanStatus = new Map();
 
+// ======================================
 // DETEKSI MEREK NVR
+// ======================================
 const detectNVRBrand = (manufacturer = "", model = "", name = "") => {
   const identity = `${manufacturer} ${model} ${name}`.toLowerCase();
 
@@ -19,7 +21,9 @@ const detectNVRBrand = (manufacturer = "", model = "", name = "") => {
   return "Unknown";
 };
 
-// CEK APAKAH PERANGKAT MERUPAKAN NVR
+// ======================================
+// CEK APAKAH PERANGKAT NVR
+// ======================================
 const isNVRDevice = (manufacturer, model, name) => {
   const identity = `${manufacturer} ${model} ${name}`.toLowerCase();
 
@@ -31,7 +35,21 @@ const isNVRDevice = (manufacturer, model, name) => {
   );
 };
 
+// ======================================
+// UPDATE STATUS SCAN
+// ======================================
+const updateScanStatus = (username, data) => {
+  const current = nvrScanStatus.get(username) || {};
+
+  nvrScanStatus.set(username, {
+    ...current,
+    ...data,
+  });
+};
+
+// ======================================
 // SIMPAN ATAU UPDATE NVR
+// ======================================
 const saveNVR = (data) => {
   const existing = db
     .prepare(
@@ -52,6 +70,7 @@ const saveNVR = (data) => {
         name = ?,
         brand = ?,
         port = ?,
+        rtsp_port = ?,
         model = ?,
         firmwareVersion = ?,
         serialNumber = ?
@@ -61,6 +80,7 @@ const saveNVR = (data) => {
       data.name,
       data.brand,
       data.port,
+      "554",
       data.model,
       data.firmwareVersion,
       data.serialNumber,
@@ -73,73 +93,72 @@ const saveNVR = (data) => {
     };
   }
 
-  const result = db
+  db.prepare(
+    `
+    INSERT INTO nvrs (
+      userid,
+      name,
+      brand,
+      ip,
+      port,
+      rtsp_port,
+      model,
+      firmwareVersion,
+      serialNumber
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `,
+  ).run(
+    data.userid,
+    data.name,
+    data.brand,
+    data.ip,
+    data.port,
+    "554",
+    data.model,
+    data.firmwareVersion,
+    data.serialNumber,
+  );
+
+  // Ambil ID TEXT yang dibuat oleh SQLite
+  const inserted = db
     .prepare(
       `
-      INSERT INTO nvrs (
-        userid,
-        name,
-        brand,
-        ip,
-        port,
-        rtsp_port,
-        model,
-        firmwareVersion,
-        serialNumber
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      SELECT nvrid
+      FROM nvrs
+      WHERE userid = ?
+        AND ip = ?
     `,
     )
-    .run(
-      data.userid,
-      data.name,
-      data.brand,
-      data.ip,
-      data.port,
-      "554",
-      data.model,
-      data.firmwareVersion,
-      data.serialNumber,
-    );
+    .get(data.userid, data.ip);
 
   return {
-    nvrid: Number(result.lastInsertRowid),
+    nvrid: inserted.nvrid,
     updated: false,
   };
 };
 
-// SCAN NVR ONVIF
-export const scanNVR = async (req, res) => {
-  const userId = req.session.user?.id;
-  const username = req.session.user?.username;
-
-  if (!userId || !username) {
-    return res.status(401).send("Unauthorized");
-  }
-
-  const currentScan = nvrScanStatus.get(username);
-
-  if (currentScan?.scanning) {
-    return res.json({
-      status: "busy",
-      progress: currentScan.progress,
-      message: currentScan.message,
-    });
-  }
-
-  nvrScanStatus.set(username, {
-    scanning: true,
-    progress: 0,
-    message: "Memulai scan NVR...",
-  });
+// ======================================
+// PROSES SCAN DI BACKGROUND
+// ======================================
+const executeNVRScan = async (userId, username) => {
+  let savedCount = 0;
+  let updatedCount = 0;
+  let skippedCount = 0;
 
   try {
-    // =====================================================
-    // 1. ONVIF PROBE
-    // =====================================================
-
-    nvrScanStatus.set(username, {
+    // ======================================
+    // 1. MEMULAI ONVIF PROBE
+    // ======================================
+    updateScanStatus(username, {
       scanning: true,
+      progress: 5,
+      message: "Mempersiapkan pemindaian jaringan...",
+    });
+
+    console.log(`[NVR SCAN] Memulai scan untuk ${username}`);
+
+    updateScanStatus(username, {
       progress: 10,
       message: "Mencari perangkat ONVIF...",
     });
@@ -152,18 +171,18 @@ export const scanNVR = async (req, res) => {
         if (finished) return;
 
         finished = true;
+        clearTimeout(timer);
         resolve(result);
       };
 
       const timer = setTimeout(() => {
+        console.log("[NVR SCAN] Timeout ONVIF probe");
         finish(foundDevices);
       }, 30000);
 
       onvif
         .startProbe()
         .then((result) => {
-          clearTimeout(timer);
-
           if (Array.isArray(result)) {
             foundDevices.push(...result);
           }
@@ -171,40 +190,38 @@ export const scanNVR = async (req, res) => {
           finish(foundDevices);
         })
         .catch((error) => {
-          clearTimeout(timer);
-
-          console.error("ONVIF NVR Probe Error:", error);
-
+          console.error("[NVR SCAN] ONVIF Error:", error);
           finish(foundDevices);
         });
     });
 
-    console.log("HASIL SCAN NVR:", devices.length);
+    console.log(`[NVR SCAN] Ditemukan ${devices.length} perangkat ONVIF`);
 
-    // =====================================================
+    updateScanStatus(username, {
+      progress: 20,
+      message: `Ditemukan ${devices.length} perangkat. Memeriksa perangkat...`,
+    });
+
+    // ======================================
     // 2. JIKA TIDAK ADA PERANGKAT
-    // =====================================================
-
+    // ======================================
     if (devices.length === 0) {
-      nvrScanStatus.set(username, {
+      updateScanStatus(username, {
         scanning: false,
         progress: 100,
+        success: true,
         message: "Tidak ditemukan perangkat ONVIF.",
+        savedCount: 0,
+        updatedCount: 0,
+        skippedCount: 0,
       });
 
-      req.flash("error", "Tidak ditemukan perangkat ONVIF.");
-
-      return res.redirect("/list");
+      return;
     }
 
-    // =====================================================
-    // 3. PROSES PERANGKAT
-    // =====================================================
-
-    let savedCount = 0;
-    let updatedCount = 0;
-    let skippedCount = 0;
-
+    // ======================================
+    // 3. PROSES SETIAP PERANGKAT
+    // ======================================
     const totalDevices = devices.length;
 
     for (let i = 0; i < totalDevices; i++) {
@@ -224,23 +241,27 @@ export const scanNVR = async (req, res) => {
 
         const port = url.port || (url.protocol === "https:" ? "443" : "80");
 
-        let manufacturer = item.location || "";
+        let manufacturer = "";
         let model = item.hardware || "";
         let firmwareVersion = "";
         let serialNumber = "";
 
         const name = item.name || `NVR ${ip}`;
 
-        // =================================================
-        // 4. AMBIL INFORMASI ONVIF
-        // =================================================
+        // ======================================
+        // UPDATE PROGRESS
+        // ======================================
+        const progress = 20 + Math.round(((i + 1) / totalDevices) * 65);
 
-        nvrScanStatus.set(username, {
+        updateScanStatus(username, {
           scanning: true,
-          progress: 10 + Math.round(((i + 1) / totalDevices) * 70),
-          message: `Memeriksa perangkat ${ip}...`,
+          progress,
+          message: `Memeriksa perangkat ${ip} (${i + 1}/${totalDevices})...`,
         });
 
+        // ======================================
+        // 4. AMBIL INFORMASI ONVIF
+        // ======================================
         try {
           const device = new onvif.OnvifDevice({
             xaddr,
@@ -258,18 +279,17 @@ export const scanNVR = async (req, res) => {
           serialNumber = info.SerialNumber || "";
         } catch (error) {
           console.log(
-            `Informasi ONVIF tidak dapat diambil dari ${ip}:`,
+            `[NVR SCAN] Informasi ${ip} tidak tersedia:`,
             error.message,
           );
         }
 
-        // =================================================
+        // ======================================
         // 5. IDENTIFIKASI MEREK
-        // =================================================
-
+        // ======================================
         const brand = detectNVRBrand(manufacturer, model, name);
 
-        console.log("PERANGKAT DITEMUKAN:", {
+        console.log("[NVR SCAN] Perangkat:", {
           ip,
           name,
           manufacturer,
@@ -277,20 +297,19 @@ export const scanNVR = async (req, res) => {
           brand,
         });
 
-        // =================================================
+        // ======================================
         // 6. FILTER NVR
-        // =================================================
-
+        // ======================================
         if (!isNVRDevice(manufacturer, model, name)) {
-          console.log(`Perangkat ${ip} bukan NVR.`);
+          console.log(`[NVR SCAN] ${ip} bukan NVR`);
+
           skippedCount++;
           continue;
         }
 
-        // =================================================
+        // ======================================
         // 7. SIMPAN DATABASE
-        // =================================================
-
+        // ======================================
         const result = saveNVR({
           userid: userId,
           name,
@@ -308,51 +327,108 @@ export const scanNVR = async (req, res) => {
           savedCount++;
         }
 
-        console.log("NVR TERSIMPAN:", result);
+        console.log("[NVR SCAN] NVR tersimpan:", result);
       } catch (error) {
-        console.error("Gagal memproses NVR:", error);
+        console.error("[NVR SCAN] Gagal memproses perangkat:", error);
+
         skippedCount++;
       }
     }
 
-    // =====================================================
-    // 8. SELESAI
-    // =====================================================
-
-    nvrScanStatus.set(username, {
+    // ======================================
+    // 8. SCAN SELESAI
+    // ======================================
+    updateScanStatus(username, {
       scanning: false,
       progress: 100,
+      success: true,
       message: `Scan selesai. ${savedCount} NVR baru ditemukan.`,
+      savedCount,
+      updatedCount,
+      skippedCount,
     });
 
-    req.flash(
-      "msg",
-      `Scan NVR selesai. ${savedCount} NVR baru, ${updatedCount} diperbarui, ${skippedCount} dilewati.`,
-    );
-
-    return res.redirect("/nvr");
+    console.log("[NVR SCAN] SELESAI:", {
+      savedCount,
+      updatedCount,
+      skippedCount,
+    });
   } catch (error) {
-    console.error("SCAN NVR ERROR:", error);
+    console.error("[NVR SCAN ERROR]", error);
 
-    nvrScanStatus.set(username, {
+    updateScanStatus(username, {
       scanning: false,
-      progress: 0,
-      message: "Scan NVR gagal.",
+      progress: 100,
+      success: false,
+      message: `Scan NVR gagal: ${error.message}`,
+      savedCount,
+      updatedCount,
+      skippedCount,
     });
-
-    req.flash("error", "Scan NVR gagal: " + error.message);
-
-    return res.redirect("/nvr");
   }
 };
 
+// ======================================
+// START SCAN NVR
+// ======================================
+export const scanNVR = (req, res) => {
+  const userId = req.session.user?.id;
+  const username = req.session.user?.username;
+
+  if (!userId || !username) {
+    return res.status(401).json({
+      success: false,
+      message: "Unauthorized",
+    });
+  }
+
+  const currentScan = nvrScanStatus.get(username);
+
+  // CEK APAKAH SCAN MASIH BERJALAN
+  if (currentScan?.scanning) {
+    return res.json({
+      success: true,
+      scanning: true,
+      message: "Scan NVR sedang berjalan.",
+      progress: currentScan.progress,
+    });
+  }
+
+  // RESET STATUS SCAN
+  nvrScanStatus.set(username, {
+    scanning: true,
+    progress: 0,
+    success: true,
+    message: "Memulai scan NVR...",
+    savedCount: 0,
+    updatedCount: 0,
+    skippedCount: 0,
+  });
+
+  // KIRIM RESPONS SEGERA KE FRONTEND
+  res.json({
+    success: true,
+    scanning: true,
+    progress: 0,
+    message: "Scan NVR dimulai.",
+  });
+
+  // JALANKAN SCAN DI BACKGROUND
+  setImmediate(() => {
+    executeNVRScan(userId, username);
+  });
+};
+
+// ======================================
 // API PROGRESS SCAN NVR
+// ======================================
 export const getNVRScanProgress = (req, res) => {
   const username = req.session.user?.username;
 
   if (!username) {
     return res.status(401).json({
-      error: "Unauthorized",
+      success: false,
+      message: "Unauthorized",
     });
   }
 
@@ -362,6 +438,7 @@ export const getNVRScanProgress = (req, res) => {
     return res.json({
       scanning: false,
       progress: 0,
+      success: true,
       message: "Belum ada proses scan NVR.",
     });
   }
@@ -369,7 +446,9 @@ export const getNVRScanProgress = (req, res) => {
   return res.json(status);
 };
 
-// DAFTAR NVR BERDASARKAN USER
+// ======================================
+// DAFTAR NVR
+// ======================================
 export const nvrList = (req, res) => {
   try {
     const userId = req.session.user?.id;

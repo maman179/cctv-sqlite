@@ -1,4 +1,5 @@
 
+
 <% if (msg && msg.length !== 0) { %>
   <script>
     Swal.fire({
@@ -89,13 +90,16 @@
                   
                   <a href="/group/<%= group.groupid %>/add-camera"
                     class="btn btn-primary badge">  
-                    Add Camera</a>
+                    <i class="bi bi-plus"></i>Camera</a>
 
-                    <a href="/camera/<%= group.groupid %>"
-                       class="btn btn-primary badge">
-                      <i class="bi bi-info-circle"></i> Detail
-                    </a>
-
+                  
+                   <a
+  href="/group/<%= group.groupid %>/edit"
+  class="btn btn-warning badge"
+>
+  <i class="bi bi-pencil-square"></i>
+  Edit
+</a> 
                     <input
                       type="hidden"
                       name="groupId"

@@ -20,17 +20,17 @@ const getUserCamera = (userId, cameraId) => {
   return db
     .prepare(
       `
-    SELECT DISTINCT c.*
-    FROM cameras c
-    JOIN groupdetails gd
-      ON gd.cameraid = c.cameraid
-    JOIN groups g
-      ON g.groupid = gd.idgroup
-    JOIN streamings s
-      ON s.streamingid = g.idstreaming
-    WHERE s.userid = ?
-      AND c.cameraid = ?
-  `,
+      SELECT DISTINCT c.*
+      FROM cameras c
+      JOIN groupdetails gd
+        ON gd.cameraid = c.cameraid
+      JOIN groups g
+        ON g.groupid = gd.idgroup
+      JOIN streamings s
+        ON s.streamingid = g.idstreaming
+      WHERE s.userid = ?
+        AND c.cameraid = ?
+      `,
     )
     .get(userId, cameraId);
 };
@@ -43,22 +43,39 @@ export const startRecording = (req, res) => {
     const user = req.session.user;
 
     if (!user) {
-      return res.status(401).send("Unauthorized");
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
     }
 
-    const id = Number(req.params.id);
+    // ID kamera sekarang TEXT, bukan INTEGER
+    const id = String(req.params.id || "").trim();
     const username = user.username;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: "ID kamera tidak valid",
+      });
+    }
 
     const cam = getUserCamera(user.id, id);
 
     if (!cam) {
-      return res.status(404).send("Camera not found");
+      return res.status(404).json({
+        success: false,
+        message: "Camera not found",
+      });
     }
 
     const recordKey = getRecordKey(username, id);
 
     if (recordMap.has(recordKey)) {
-      return res.status(400).send("Recording already running");
+      return res.status(400).json({
+        success: false,
+        message: "Recording sudah berjalan",
+      });
     }
 
     const userFolder = getUserRecordFolder(username);
@@ -84,7 +101,7 @@ export const startRecording = (req, res) => {
     console.log(`Start recording ${cam.name} --> ${username}/${filename}`);
 
     const rec = spawn("ffmpeg", args, {
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: ["pipe", "ignore", "pipe"],
     });
 
     const recObj = {
@@ -112,7 +129,6 @@ export const startRecording = (req, res) => {
         `Recording ${cam.name} stopped (code=${code}, signal=${signal})`,
       );
 
-      // Jika tidak sedang proses stop, hapus dari map
       if (!recObj.stopping) {
         recordMap.delete(recordKey);
       }
@@ -120,7 +136,7 @@ export const startRecording = (req, res) => {
 
     return res.json({
       success: true,
-      message: "Sedang merekam...",
+      message: "Recording berhasil dimulai",
       file: filename,
     });
   } catch (error) {
@@ -129,6 +145,7 @@ export const startRecording = (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Gagal memulai recording",
+      error: error.message,
     });
   }
 };
@@ -141,21 +158,38 @@ export const stopRecording = (req, res) => {
     const user = req.session.user;
 
     if (!user) {
-      return res.status(401).send("Unauthorized");
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
     }
 
-    const id = Number(req.params.id);
+    // ID kamera sekarang TEXT, bukan INTEGER
+    const id = String(req.params.id || "").trim();
     const username = user.username;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: "ID kamera tidak valid",
+      });
+    }
 
     const recordKey = getRecordKey(username, id);
     const recObj = recordMap.get(recordKey);
 
     if (!recObj) {
-      return res.status(400).send("Tidak ada proses rekaman");
+      return res.status(400).json({
+        success: false,
+        message: "Tidak ada proses rekaman",
+      });
     }
 
     if (recObj.stopping) {
-      return res.status(400).send("Recording sedang dihentikan");
+      return res.status(400).json({
+        success: false,
+        message: "Recording sedang dihentikan",
+      });
     }
 
     recObj.stopping = true;
@@ -165,17 +199,19 @@ export const stopRecording = (req, res) => {
     const inputFile = recObj.filepath;
     const outputFile = inputFile.replace(/\.ts$/i, ".mp4");
 
+    // Tunggu FFmpeg selesai menulis file TS
     recObj.proc.once("close", (code) => {
-      console.log(`Konversi ${inputFile} → ${outputFile}`);
-
       if (code !== 0) {
         recordMap.delete(recordKey);
 
         return res.status(500).json({
           success: false,
           message: "Proses recording gagal dihentikan dengan normal",
+          code,
         });
       }
+
+      console.log(`Konversi ${inputFile} -> ${outputFile}`);
 
       const conv = spawn(
         "ffmpeg",
@@ -194,31 +230,44 @@ export const stopRecording = (req, res) => {
           outputFile,
         ],
         {
-          stdio: ["ignore", "pipe", "pipe"],
+          stdio: ["ignore", "ignore", "pipe"],
         },
       );
+
+      let conversionError = false;
 
       conv.stderr.on("data", (data) => {
         console.log(`[Convert] ${data.toString().trim()}`);
       });
 
       conv.on("error", (err) => {
+        conversionError = true;
+
         console.error("CONVERT ERROR:", err);
+
         recordMap.delete(recordKey);
 
-        return res.status(500).json({
-          success: false,
-          message: "Gagal menjalankan konversi MP4",
-        });
+        if (!res.headersSent) {
+          return res.status(500).json({
+            success: false,
+            message: "Gagal menjalankan konversi MP4",
+            error: err.message,
+          });
+        }
       });
 
       conv.on("close", (convertCode) => {
         recordMap.delete(recordKey);
 
+        if (conversionError || res.headersSent) {
+          return;
+        }
+
         if (convertCode !== 0) {
           return res.status(500).json({
             success: false,
             message: "Konversi MP4 gagal",
+            code: convertCode,
           });
         }
 
@@ -232,18 +281,15 @@ export const stopRecording = (req, res) => {
       });
     });
 
-    try {
-      recObj.proc.stdin.write("q");
-    } catch (err) {
-      console.error("FFmpeg stdin error:", err);
-      recObj.proc.kill("SIGINT");
-    }
+    // Perintahkan FFmpeg menyelesaikan file TS
+    recObj.proc.stdin.write("q\n");
   } catch (error) {
     console.error("STOP RECORDING ERROR:", error);
 
     return res.status(500).json({
       success: false,
       message: "Gagal menghentikan recording",
+      error: error.message,
     });
   }
 };

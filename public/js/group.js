@@ -67,7 +67,7 @@ async function init() {
             <iframe
               id="frame-${cameraId}"
               src=""
-              allow="autoplay; fullscreen"
+              allow=""
               style="width:100%; height:100%; border:none;">
             </iframe>
 
@@ -106,11 +106,11 @@ async function init() {
             </button>
 
             <button id="btn-espon-${cameraId}" disabled>
-              🔌 POMPA ON
+            POMPA ON
             </button>
 
             <button id="btn-espoff-${cameraId}" disabled>
-              ⚡ POMPA OFF
+            POMPA OFF
             </button>
 
           </div>

@@ -1,0 +1,175 @@
+<div class="container-fluid py-4">
+
+  <!-- HEADER -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">Edit Group</h3>
+      <p class="text-muted mb-0">
+        Ubah nama group dan kelola kamera di dalamnya.
+      </p>
+    </div>
+
+    <a href="/view/<%= group.idstreaming %>" class="btn btn-secondary">
+      <i class="bi bi-arrow-left me-1"></i>
+      Kembali
+    </a>
+  </div>
+
+  <!-- FLASH MESSAGE -->
+  <% if (msg && msg.length > 0) { %>
+    <div class="alert alert-success alert-dismissible fade show">
+      <%= msg[0] %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <% if (error && error.length > 0) { %>
+    <div class="alert alert-danger alert-dismissible fade show">
+      <%= error[0] %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <form
+    action="/group/<%= group.groupid %>/edit"
+    method="POST"
+  >
+
+    <!-- INFORMASI GROUP -->
+    <div class="card shadow-sm mb-4">
+
+      <div class="card-header bg-white py-3">
+        <h5 class="fw-bold mb-0">
+          <i class="bi bi-collection me-2"></i>
+          Informasi Group
+        </h5>
+      </div>
+
+      <div class="card-body">
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Nama Streaming
+          </label>
+
+          <input
+            type="text"
+            class="form-control"
+            value="<%= group.streaming_name || '' %>"
+            disabled
+          >
+        </div>
+
+        <div class="mb-3">
+          <label for="groupname" class="form-label fw-semibold">
+            Nama Group
+          </label>
+
+          <input
+            type="text"
+            class="form-control"
+            id="groupname"
+            name="groupname"
+            value="<%= group.groupname || '' %>"
+            placeholder="Masukkan nama group"
+            required
+          >
+        </div>
+
+      </div>
+    </div>
+
+    <!-- DAFTAR KAMERA -->
+    <div class="card shadow-sm mb-4">
+
+      <div class="card-header bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center">
+
+          <h5 class="fw-bold mb-0">
+            <i class="bi bi-camera-video me-2"></i>
+            Kamera dalam Group
+          </h5>
+
+          <span class="badge bg-primary">
+            <%= cameras.filter(c => c.selected).length %> Kamera Dipilih
+          </span>
+
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        <% if (cameras.length === 0) { %>
+
+          <div class="text-center py-4">
+            <i class="bi bi-camera-video-off display-4 text-secondary"></i>
+
+            <p class="text-muted mt-3 mb-0">
+              Belum ada kamera yang tersedia.
+            </p>
+          </div>
+
+        <% } else { %>
+
+          <div class="row">
+
+            <% cameras.forEach((camera) => { %>
+
+              <div class="col-md-6 col-lg-4 mb-3">
+
+                <label
+                  class="border rounded p-3 d-flex align-items-center gap-3 h-100"
+                  style="cursor:pointer"
+                >
+
+                  <input
+                    type="checkbox"
+                    class="form-check-input camera-checkbox"
+                    name="cameraIds"
+                    value="<%= camera.cameraid %>"
+                    <%= camera.selected ? 'checked' : '' %>
+                  >
+
+                  <div>
+                    <div class="fw-semibold">
+                      <%= camera.name %>
+                    </div>
+
+                    <small class="text-muted">
+                      <%= camera.ip %>
+                    </small>
+                  </div>
+
+                </label>
+
+              </div>
+
+            <% }) %>
+
+          </div>
+
+        <% } %>
+
+      </div>
+    </div>
+
+    <!-- BUTTON -->
+    <div class="d-flex justify-content-end gap-2">
+
+      <a
+        href="/view/<%= group.idstreaming %>"
+        class="btn btn-light border"
+      >
+        Batal
+      </a>
+
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-save me-1"></i>
+        Simpan Perubahan
+      </button>
+
+    </div>
+
+  </form>
+
+</div>

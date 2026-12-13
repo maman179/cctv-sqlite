@@ -12,6 +12,8 @@ import {
   saveGroup,
   getCamerasByStream,
   previewStream,
+  editGroupForm,
+  updateGroup,
 } from "../controllers/streamingController.js";
 
 import { authRequired } from "../middleware/authMiddleware.js";
@@ -53,6 +55,10 @@ router.post("/group/:id/add-camera", authRequired, saveCameraToGroup);
 
 // PREVIEW STREAMING
 router.get("/stream/:streamId/preview", authRequired, previewStream);
+
+//Edit Group
+router.get("/group/:id/edit", authRequired, editGroupForm);
+router.post("/group/:id/edit", authRequired, updateGroup);
 
 // API CAMERA BERDASARKAN STREAMING
 router.get("/api/stream/:streamId/cameras", authRequired, getCamerasByStream);

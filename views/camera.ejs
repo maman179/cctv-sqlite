@@ -1,4 +1,16 @@
- <% if (cameras.length < 1) { %>
+<% if (msg && msg.length !== 0) { %>
+      <script>
+        Swal.fire({
+          icon: 'success',
+          title: 'Berhasil!',
+          html: `<%= msg %>`,
+          timer: 2000,
+          showConfirmButton: false,
+        });
+      </script>
+    <% } %>
+    
+<% if (cameras.length < 1) { %>
         <div id ="no-camera" class="p-4 text-center">
           <h2 class="text-muted">Cameras Not Found<img src="/img/drone-bg-white.png" class="img-offline"></h4>
         </div>

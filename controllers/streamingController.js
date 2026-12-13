@@ -1,5 +1,6 @@
 import db from "../database/sqlite.js";
 import { reloadFFmpeg } from "../services/ffmpegService.js";
+import { randomBytes } from "crypto";
 
 // GET FORM ADD STREAMING
 export const addStreamingPage = (req, res) => {
@@ -48,7 +49,15 @@ export const saveStreaming = (req, res) => {
       )
       .run(name, location, userId);
 
-    const streamId = Number(result.lastInsertRowid);
+    const streamId = db
+      .prepare(
+        `
+    SELECT streamingid
+    FROM streamings
+    WHERE rowid = ?
+`,
+      )
+      .get(result.lastInsertRowid).streamingid;
 
     req.flash("msg", "Streaming berhasil ditambahkan");
     res.redirect(`/view/${streamId}`);
@@ -56,6 +65,176 @@ export const saveStreaming = (req, res) => {
     console.error("ERROR SAVE STREAMING:", err);
     req.flash("msg", "Gagal menyimpan streaming");
     res.redirect("/add-streaming");
+  }
+};
+
+// ======================================
+// FORM EDIT GROUP
+// ======================================
+export const editGroupForm = (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const groupId = String(req.params.id || "").trim();
+
+    if (!userId) {
+      return res.redirect("/login");
+    }
+
+    const group = db
+      .prepare(
+        `
+        SELECT
+          g.*,
+          s.name AS streaming_name
+        FROM groups g
+        JOIN streamings s
+          ON s.streamingid = g.idstreaming
+        WHERE g.groupid = ?
+          AND s.userid = ?
+        `,
+      )
+      .get(groupId, userId);
+
+    if (!group) {
+      req.flash("msg", "Group tidak ditemukan.");
+      return res.redirect("/list");
+    }
+
+    const cameras = db
+      .prepare(
+        `
+        SELECT
+          c.*,
+          CASE
+            WHEN gd.cameraid IS NOT NULL THEN 1
+            ELSE 0
+          END AS selected
+        FROM cameras c
+        JOIN user_cameras uc
+          ON uc.cameraid = c.cameraid
+         AND uc.userid = ?
+        LEFT JOIN groupdetails gd
+          ON gd.cameraid = c.cameraid
+         AND gd.idgroup = ?
+        ORDER BY c.cameraid ASC
+        `,
+      )
+      .all(userId, groupId);
+
+    return res.render("group-edit.ejs", {
+      layout: "layouts/admin-layouts.ejs",
+      title: "Edit Group",
+      group,
+      cameras,
+      msg: req.flash("msg"),
+      error: req.flash("error"),
+    });
+  } catch (error) {
+    console.error("EDIT GROUP FORM ERROR:", error);
+
+    req.flash("error", "Gagal membuka form edit group.");
+    return res.redirect("/list");
+  }
+};
+
+// ======================================
+// UPDATE GROUP
+// ======================================
+export const updateGroup = async (req, res) => {
+  try {
+    const userId = req.session.user?.id;
+    const groupId = String(req.params.id || "").trim();
+
+    const groupname = String(req.body.groupname || "").trim();
+
+    if (!userId) {
+      return res.redirect("/login");
+    }
+
+    if (!groupname) {
+      req.flash("error", "Nama group wajib diisi.");
+      return res.redirect(`/group/${groupId}/edit`);
+    }
+
+    const group = db
+      .prepare(
+        `
+        SELECT
+          g.groupid,
+          g.idstreaming
+        FROM groups g
+        JOIN streamings s
+          ON s.streamingid = g.idstreaming
+        WHERE g.groupid = ?
+          AND s.userid = ?
+        `,
+      )
+      .get(groupId, userId);
+
+    if (!group) {
+      req.flash("error", "Group tidak ditemukan.");
+      return res.redirect("/list");
+    }
+
+    const cameraIds = req.body.cameraIds
+      ? Array.isArray(req.body.cameraIds)
+        ? req.body.cameraIds
+        : [req.body.cameraIds]
+      : [];
+
+    const selectedIds = [
+      ...new Set(cameraIds.map((id) => String(id).trim()).filter(Boolean)),
+    ];
+
+    const updateTransaction = db.transaction(() => {
+      // Update nama group
+      db.prepare(
+        `
+        UPDATE groups
+        SET groupname = ?
+        WHERE groupid = ?
+        `,
+      ).run(groupname, groupId);
+
+      // Hapus relasi kamera lama
+      db.prepare(
+        `
+        DELETE FROM groupdetails
+        WHERE idgroup = ?
+        `,
+      ).run(groupId);
+
+      // Tambahkan kembali kamera yang dipilih
+      const insertCamera = db.prepare(
+        `
+        INSERT INTO groupdetails (idgroup, cameraid)
+        SELECT ?, ?
+        WHERE EXISTS (
+          SELECT 1
+          FROM user_cameras
+          WHERE userid = ?
+            AND cameraid = ?
+        )
+        `,
+      );
+
+      for (const cameraId of selectedIds) {
+        insertCamera.run(groupId, cameraId, userId, cameraId);
+      }
+    });
+
+    updateTransaction();
+
+    await reloadFFmpeg();
+
+    req.flash("msg", "Group berhasil diperbarui.");
+
+    return res.redirect(`/view/${group.idstreaming}`);
+  } catch (error) {
+    console.error("UPDATE GROUP ERROR:", error);
+
+    req.flash("error", "Gagal memperbarui group.");
+    return res.redirect("/list");
   }
 };
 
@@ -189,19 +368,25 @@ export const addGroupForm = (req, res) => {
 // PROSES TAMBAH GROUP
 export const saveGroup = async (req, res) => {
   try {
-    const streamId = req.params.id;
-    const userId = req.session.user.id;
-    const { name, description, cameraIds } = req.body;
+    const streamId = String(req.params.id || "").trim();
+    const userId = String(req.session.user?.id || "").trim();
 
-    const camArray = (
-      Array.isArray(cameraIds) ? cameraIds : [cameraIds]
-    ).filter((id) => id && String(id).trim() !== "");
+    const { name, cameraIds } = req.body;
+
+    if (!streamId || !userId) {
+      console.log("STREAM ID:", streamId);
+      console.log("USER ID:", userId);
+
+      req.flash("msg", "ID streaming atau user tidak ditemukan");
+      return res.redirect("/");
+    }
 
     // Pastikan streaming milik user
     const stream = db
       .prepare(
         `
-      SELECT streamingid FROM streamings
+      SELECT streamingid
+      FROM streamings
       WHERE streamingid = ? AND userid = ?
     `,
       )
@@ -212,54 +397,59 @@ export const saveGroup = async (req, res) => {
       return res.redirect("/");
     }
 
+    const camArray = (Array.isArray(cameraIds) ? cameraIds : [cameraIds])
+      .filter(Boolean)
+      .map((id) => String(id).trim())
+      .filter((id) => id !== "");
+
     const saveTransaction = db.transaction(() => {
+      const groupId = randomBytes(12).toString("hex");
+
       // Simpan group
-      const groupResult = db
-        .prepare(
-          `
-        INSERT INTO groups (groupname, idstreaming)
-        VALUES (?, ?)
-      `,
+      db.prepare(
+        `
+        INSERT INTO groups (
+          groupid,
+          groupname,
+          idstreaming
         )
-        .run(name, streamId);
+        VALUES (?, ?, ?)
+      `,
+      ).run(groupId, name, streamId);
 
-      const groupId = groupResult.lastInsertRowid;
-
-      // Simpan relasi kamera ke group
+      // Simpan relasi kamera
       const insertDetail = db.prepare(`
-  INSERT INTO groupdetails (idgroup, cameraid)
-  SELECT ?, ?
-  WHERE EXISTS (
-    SELECT 1
-    FROM user_cameras
-    WHERE userid = ?
-      AND cameraid = ?
-  )
-`);
+        INSERT INTO groupdetails (idgroup, cameraid)
+        SELECT ?, ?
+        WHERE EXISTS (
+          SELECT 1
+          FROM user_cameras
+          WHERE userid = ?
+            AND cameraid = ?
+        )
+      `);
 
       for (const cameraId of camArray) {
-        const id = Number(cameraId);
-
-        if (!Number.isInteger(id) || id <= 0) {
-          continue;
-        }
-
-        insertDetail.run(groupId, id, userId, id);
+        insertDetail.run(groupId, cameraId, userId, cameraId);
       }
 
       return groupId;
     });
 
-    saveTransaction();
+    const groupId = saveTransaction();
 
     await reloadFFmpeg();
 
+    console.log("GROUP BERHASIL DIBUAT:", groupId);
+
     req.flash("msg2", "Group berhasil dibuat dan kamera ditambahkan!");
-    res.redirect("/");
+
+    return res.redirect("/");
   } catch (error) {
-    console.error("SAVE GROUP:", error);
-    req.flash("msg", "Terjadi kesalahan.");
-    res.redirect("/");
+    console.error("SAVE GROUP ERROR:", error);
+
+    req.flash("msg", "Gagal menambahkan group: " + error.message);
+    return res.redirect("/");
   }
 };
 
@@ -498,7 +688,7 @@ export const previewStream = (req, res) => {
 // FORM TAMBAH KAMERA KE GROUP
 export const addCameraToGroupForm = (req, res) => {
   try {
-    const groupId = Number(req.params.id);
+    const groupId = req.params.id;
     const userId = req.session.user.id;
 
     // Pastikan group milik user
@@ -554,7 +744,7 @@ export const addCameraToGroupForm = (req, res) => {
 // SIMPAN KAMERA KE GROUP
 export const saveCameraToGroup = (req, res) => {
   try {
-    const groupId = Number(req.params.id);
+    const groupId = req.params.id;
     const userId = req.session.user.id;
 
     const cameraIds = req.body.cameraIds;
@@ -603,9 +793,9 @@ export const saveCameraToGroup = (req, res) => {
       let total = 0;
 
       for (const id of ids) {
-        const cameraId = Number(id);
+        const cameraId = String(id).trim();
 
-        if (!Number.isInteger(cameraId) || cameraId <= 0) {
+        if (!cameraId) {
           continue;
         }
 

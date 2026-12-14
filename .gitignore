@@ -36,8 +36,3 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
-
-# SQLite database files
-database/*.db
-database/*.db-shm
-database/*.db-wal

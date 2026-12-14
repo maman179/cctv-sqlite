@@ -23,6 +23,8 @@
         </div>
     </div>
 
+    <link href="css/addcameramanual.css" rel="stylesheet">
+
     <!-- Bootstrap core JavaScript-->
     <script src="vendor/jquery/jquery.min.js"></script>
     <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
@@ -119,76 +121,181 @@
     <script src="js/sb-admin-2.min.js"></script>
 
 </body>
-<!-- MODAL ADD CAMERA -->
-<div class="modal fade" id="modalAddCamera" tabindex="-1">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content bg-dark text-white">
 
-      <!-- Header -->
-      <div class="modal-header bg-secondary text-white">
-        <h5 class="modal-title">Add Manual Camera</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<!-- MODAL ADD CAMERA -->
+<div class="modal fade" id="modalAddCamera" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow rounded-3">
+
+      <!-- HEADER -->
+      <div class="modal-header bg-white border-bottom px-4 py-3">
+        <div>
+          <h5 class="modal-title fw-bold mb-1">
+            <i class="bi bi-camera-video text-primary me-2"></i>
+            Add Manual Camera
+          </h5>
+          <small class="text-muted">
+            Tambahkan kamera CCTV secara manual ke sistem DroneCam.
+          </small>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close">
+        </button>
       </div>
 
-      <!-- Body -->
-      <div class="modal-body">
+      <!-- BODY -->
+      <div class="modal-body p-4">
 
-        <!-- FORM -->
-        <form method="post" action="/camera/add" class="container-fluid">
+        <form method="post" action="/camera/add">
 
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Nama Camera</label>
-              <input type="text" class="form-control bg-secondary text-white" name="name" required>
+          <!-- INFORMASI KAMERA -->
+          <div class="card border-0 shadow-sm rounded-3 mb-4">
+
+            <div class="card-header bg-white border-bottom py-3">
+              <h6 class="fw-bold mb-0">
+                <i class="bi bi-camera-video me-2 text-primary"></i>
+                Informasi Kamera
+              </h6>
             </div>
 
-            <div class="col-md-6 mb-3">
-              <label class="form-label">IP Address</label>
-              <input type="text" class="form-control bg-secondary text-white" name="ip" required>
+            <div class="card-body p-4">
+
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label fw-semibold">
+                    Nama Kamera <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    name="name"
+                    placeholder="Masukkan nama kamera"
+                    required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label class="form-label fw-semibold">
+                    IP Address <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    name="ip"
+                    placeholder="Contoh: 10.20.88.4"
+                    required>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label fw-semibold">
+                    Port <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    name="port"
+                    placeholder="Contoh: 80"
+                    required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label class="form-label fw-semibold">
+                    Username
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    name="username"
+                    value="admin"
+                    placeholder="Username kamera">
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label fw-semibold">
+                  Password
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  name="password"
+                  value="admin123"
+                  placeholder="Password kamera">
+              </div>
+
             </div>
           </div>
 
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">PORT</label>
-              <input type="text" class="form-control bg-secondary text-white" name="port" required>
+          <!-- KONFIGURASI STREAMING -->
+          <div class="card border-0 shadow-sm rounded-3 mb-3">
+
+            <div class="card-header bg-white border-bottom py-3">
+              <h6 class="fw-bold mb-0">
+                <i class="bi bi-play-circle me-2 text-primary"></i>
+                Konfigurasi Streaming
+              </h6>
             </div>
 
-            <div class="col-md-6 mb-3">
-              <label class="form-label">User Name</label>
-              <input type="text" class="form-control bg-secondary text-white" name="username" value="admin">
+            <div class="card-body p-4">
+
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label fw-semibold">
+                    Link Stream
+                  </label>
+                  <select class="form-select" name="path_stream">
+                    <option value="" selected disabled>
+                      Pilih path stream
+                    </option>
+                    <option value="/tcp/av0_1">/tcp/av0_1</option>
+                    <option value="/Stream/Channel">/Stream/Channel</option>
+                  </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label class="form-label fw-semibold">
+                    Link Record
+                  </label>
+                  <select class="form-select" name="path_rec">
+                    <option value="" selected disabled>
+                      Pilih path record
+                    </option>
+                    <option value="/tcp/av0_0">/tcp/av0_0</option>
+                    <option value="/Stream/Channel">/Stream/Channel</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="alert alert-info border-0 mb-0 small">
+                <i class="bi bi-info-circle me-1"></i>
+                Sesuaikan path streaming dan recording dengan tipe kamera yang digunakan.
+              </div>
+
             </div>
           </div>
 
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Password</label>
-              <input type="text" class="form-control bg-secondary text-white" name="password" value="admin123">
-            </div>
+          <!-- FOOTER BUTTON -->
+          <div class="d-flex justify-content-end gap-2 mt-4">
 
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Link Stream</label>
-              <select class="form-select bg-secondary text-white" name="path_stream">
-                <option selected disabled>path Stream</option>
-                <option value="/tcp/av0_1">/tcp/av0_1</option>
-                <option value="/Stream/Channel">/Stream/Channel</option>
-              </select>
-            </div>
+            <button
+              type="button"
+              class="btn btn-light border px-4"
+              data-bs-dismiss="modal">
+              <i class="bi bi-x-circle me-1"></i>
+              Batal
+            </button>
+
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-save me-1"></i>
+              Simpan Kamera
+            </button>
+
           </div>
-
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Link Record</label>
-              <select class="form-select bg-secondary text-white" name="path_rec">
-                <option selected disabled>path Record</option>
-                <option value="/tcp/av0_0">/tcp/av0_0</option>
-                <option value="/Stream/Channel">/Stream/Channel</option>
-              </select>
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-success w-100 mb-2 mt-2">Save</button>
-          <button type="button" class="btn btn-danger w-100" data-bs-dismiss="modal">Cancel</button>
 
         </form>
 
@@ -196,5 +303,7 @@
     </div>
   </div>
 </div>
+
+
 
 </html>

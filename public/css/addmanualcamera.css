@@ -1,0 +1,33 @@
+#modalAddCamera .modal-content {
+  overflow: hidden;
+}
+
+#modalAddCamera .card {
+  overflow: hidden;
+}
+
+#modalAddCamera .card-header {
+  background-color: #fff;
+}
+
+#modalAddCamera .form-control,
+#modalAddCamera .form-select {
+  min-height: 43px;
+  border-radius: 7px;
+}
+
+#modalAddCamera .form-control:focus,
+#modalAddCamera .form-select:focus {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+}
+
+#modalAddCamera .form-label {
+  color: #495057;
+  margin-bottom: 8px;
+}
+
+#modalAddCamera .btn {
+  min-height: 42px;
+  border-radius: 7px;
+}

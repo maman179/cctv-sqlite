@@ -1,0 +1,28 @@
+/* form edit camera */
+.card {
+  overflow: hidden;
+}
+
+.card-header {
+  background-color: #fff !important;
+}
+
+.form-control {
+  min-height: 43px;
+  border-radius: 7px;
+}
+
+.form-control:focus {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+}
+
+.form-label {
+  color: #495057;
+  margin-bottom: 8px;
+}
+
+.btn {
+  border-radius: 7px;
+  min-height: 42px;
+}

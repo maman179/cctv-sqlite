@@ -92,10 +92,7 @@ export const cameraList = (req, res) => {
   }
 };
 
-// =====================================================
 // VALIDASI TAMBAH KAMERA MANUAL
-// =====================================================
-
 export const validateManualCamera = [
   body("name").trim().notEmpty().withMessage("Nama kamera wajib diisi"),
 
@@ -138,10 +135,7 @@ export const validateManualCamera = [
   }),
 ];
 
-// =====================================================
 // FORM TAMBAH KAMERA MANUAL
-// =====================================================
-
 export const addManualCameraForm = (req, res) => {
   try {
     const userId = req.session.user?.id;
@@ -163,10 +157,7 @@ export const addManualCameraForm = (req, res) => {
   }
 };
 
-// =====================================================
 // SIMPAN KAMERA MANUAL
-// =====================================================
-
 export const saveManualCamera = async (req, res) => {
   try {
     const userId = req.session.user?.id;
@@ -186,7 +177,7 @@ export const saveManualCamera = async (req, res) => {
           .join(", "),
       );
 
-      return res.redirect("/camera/add-manual");
+      return res.redirect("/list");
     }
 
     const { name, ip, port, username, password, path_stream, path_rec } =
@@ -245,14 +236,11 @@ export const saveManualCamera = async (req, res) => {
 
     req.flash("error", "Data gagal disimpan: " + error.message);
 
-    return res.redirect("/camera/add-manual");
+    return res.redirect("/list");
   }
 };
 
-// =====================================================
 // FORM TAMBAH KAMERA HASIL SCAN
-// =====================================================
-
 export const addScannedCameraForm = (req, res) => {
   try {
     const userId = req.session.user?.id;
@@ -559,15 +547,15 @@ export const updateCamera = async (req, res) => {
     }
 
     if (!errors.isEmpty()) {
-      return res.render("edit-camera.ejs", {
-        title: "Form Edit Data Camera",
-        layout: "layouts/admin-layouts.ejs",
-        errors: errors.array(),
-        camera: {
-          ...camera,
-          ...req.body,
-        },
-      });
+      req.flash(
+        "error",
+        errors
+          .array()
+          .map((err) => err.msg)
+          .join(", "),
+      );
+
+      return res.redirect("/list");
     }
 
     const { name, ip, port, username, password, ip_esp } = req.body;

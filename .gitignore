@@ -9,6 +9,7 @@ node_modules/
 # Vendor
 public/vendor/
 public/js/sweetalert/
+app/records
 
 # Video Recording
 *.mp4

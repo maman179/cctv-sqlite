@@ -1,60 +1,203 @@
-<div class="card bg-dark text-white shadow-lg rounded-3" style="max-width: 700px; margin:auto;">
+<link href="css/editcamera.css" rel="stylesheet">
+<div class="container-fluid py-4">
+  <div class="row justify-content-center">
+    <div class="col-xl-9 col-lg-10">
 
-<div class="container mt-3">
-    <div class="row">
-        <div class="col-md-6">
-            <h2 class="text-center">Form Ubah Camera</h2>
-            <% if (typeof errors !='undefined') { %>
-             <div class="alert alert-danger" role="alert">
-                    <ul>
-                        <% errors.forEach(error => { %>
-                            <li><%= error.msg %></li>
-                        <% }) %>
-                    </ul>
-            </div>
-            <% }  %> 
-                
-<form method="post" action="/camera/update?_method=PUT">
-  <input type="hidden" name="_id" value="<%= camera.cameraid %>">
-  <input type="hidden" name="oldIp" value="<%= camera.ip %>">
+      <!-- Header Halaman -->
+      <div class="mb-4">
+        <h3 class="fw-bold mb-1">
+          <i class="bi bi-camera-video text-primary me-2"></i>
+          Form Ubah Camera
+        </h3>
+        <p class="text-muted mb-0">
+          Perbarui informasi dan konfigurasi kamera CCTV.
+        </p>
+      </div>
 
-  <div class="mb-3">
-    <label for="nama" class="form-label">Masukan Nama Camera</label>
-    <input type="hidden" class="form-control" id="id_cam"  name="id" value= "<%= camera.id %>" required>
-    <input type="hidden" class="form-control" id="oldName"  name="oldName" value= "<%= (camera.oldName) || camera.name %>" required>
-    <input type="text" class="form-control" id="name"  name="name" value= "<%= camera.name %>" required>
-  </div>
-
-  <div class="mb-3">
-    <label for="nama" class="form-label">Masukan IP Camera</label>
-    <input type="text" class="form-control" id="ip"  name="ip" value= "<%= camera.ip %>" required>
-  </div>
-  
-  <div class="mb-3">
-    <label for="nama" class="form-label">Port</label>
-    <input type="text" class="form-control" id="port"  name="port" value= "<%= camera.port %>" required>
-  </div>
-  
-  <div class="mb-3">
-    <label for="nama" class="form-label">Masukan Username</label>
-    <input type="text" class="form-control" id="username"  name="username" value= "<%= camera.username %>">
-  </div>
-
-  <div class="mb-3">
-    <label for="nama" class="form-label">Masukan Password</label>
-    <input type="text" class="form-control" id="password"  name="password" value= "<%= camera.password %>" >
-    <input type="hidden" class="form-control" id="rtsp"  name="rtsp" value= "<%= camera.rtsp %>" required>
-    <input type="hidden" class="form-control" id="rtsp1"  name="rtsp1" value= "<%= camera.rtsp1 %>" required>
-  </div>
-
-<div class="mb-3">
-    <label for="ip_esp" class="form-label">IP POMPA</label>
-    <input type="text" class="form-control" id="ip_esp"  name="ip_esp" value= "<%= camera.ip_esp %>">
-  </div>
-
-  <button type="submit" class="btn btn-success">Ubah Data</button>
-  <a href = "/" class="btn btn-danger">Cancel</a>
-</form>
+      <!-- Pesan Error -->
+      <% if (typeof errors !== 'undefined' && errors.length > 0) { %>
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+          <strong>
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            Terjadi kesalahan!
+          </strong>
+          <ul class="mb-0 mt-2">
+            <% errors.forEach(error => { %>
+              <li><%= error.msg %></li>
+            <% }) %>
+          </ul>
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
+      <% } %>
+
+      <form method="post" action="/camera/update?_method=PUT">
+
+        <input type="hidden" name="_id" value="<%= camera.cameraid %>">
+        <input type="hidden" name="oldIp" value="<%= camera.ip %>">
+
+        <input type="hidden" name="id" value="<%= camera.id %>">
+        <input type="hidden" name="oldName" value="<%= (camera.oldName) || camera.name %>">
+
+        <input type="hidden" name="rtsp" value="<%= camera.rtsp %>">
+        <input type="hidden" name="rtsp1" value="<%= camera.rtsp1 %>">
+
+        <!-- Informasi Kamera -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+
+          <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="fw-bold mb-0">
+              <i class="bi bi-camera-video me-2 text-primary"></i>
+              Informasi Kamera
+            </h5>
+          </div>
+
+          <div class="card-body p-4">
+
+            <div class="mb-3">
+              <label for="name" class="form-label fw-semibold">
+                Nama Kamera <span class="text-danger">*</span>
+              </label>
+              <input
+                type="text"
+                class="form-control"
+                id="name"
+                name="name"
+                value="<%= camera.name %>"
+                placeholder="Masukkan nama kamera"
+                required
+              >
+            </div>
+
+            <div class="row">
+              <div class="col-md-8 mb-3">
+                <label for="ip" class="form-label fw-semibold">
+                  IP Address Kamera <span class="text-danger">*</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="ip"
+                  name="ip"
+                  value="<%= camera.ip %>"
+                  placeholder="Contoh: 10.20.88.4"
+                  required
+                >
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label for="port" class="form-label fw-semibold">
+                  Port <span class="text-danger">*</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="port"
+                  name="port"
+                  value="<%= camera.port %>"
+                  placeholder="80"
+                  required
+                >
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Autentikasi Kamera -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+
+          <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="fw-bold mb-0">
+              <i class="bi bi-shield-lock me-2 text-primary"></i>
+              Autentikasi Kamera
+            </h5>
+          </div>
+
+          <div class="card-body p-4">
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="username" class="form-label fw-semibold">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="username"
+                  name="username"
+                  value="<%= camera.username || '' %>"
+                  placeholder="Username kamera"
+                >
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label for="password" class="form-label fw-semibold">
+                  Password
+                </label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="password"
+                  name="password"
+                  value="<%= camera.password || '' %>"
+                  placeholder="Password kamera"
+                >
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Integrasi Pompa -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+
+          <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="fw-bold mb-0">
+              <i class="bi bi-plug me-2 text-primary"></i>
+              Integrasi Perangkat
+            </h5>
+          </div>
+
+          <div class="card-body p-4">
+
+            <div class="mb-3">
+              <label for="ip_esp" class="form-label fw-semibold">
+                IP Pompa / ESP
+              </label>
+              <input
+                type="text"
+                class="form-control"
+                id="ip_esp"
+                name="ip_esp"
+                value="<%= camera.ip_esp || '' %>"
+                placeholder="Contoh: 10.20.88.10"
+              >
+              <div class="form-text">
+                Isi alamat IP perangkat ESP yang terhubung dengan pompa.
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="d-flex justify-content-end gap-2 mb-4">
+
+          <a href="/" class="btn btn-light border px-4">
+            <i class="bi bi-x-circle me-1"></i>
+            Batal
+          </a>
+
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-save me-1"></i>
+            Simpan Perubahan
+          </button>
+
+        </div>
+
+      </form>
+
     </div>
+  </div>
 </div>
+

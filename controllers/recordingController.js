@@ -1,5 +1,7 @@
 import { spawn } from "child_process";
 import path from "path";
+import { existsSync } from "fs";
+import { app } from "electron";
 
 import db from "../database/sqlite.js";
 import getUserRecordFolder from "../helpers/getUserRecordFolder.js";
@@ -7,13 +9,23 @@ import getUserRecordFolder from "../helpers/getUserRecordFolder.js";
 // KONFIGURASI MEDIAMTX
 const RTSP = process.env.RTSP_URL || "rtsp://127.0.0.1:8554";
 
+// KONFIGURASI FFMPEG
+const FFMPEG_PATH = app.isPackaged
+  ? path.join(process.resourcesPath, "ffmpeg.exe")
+  : path.join(process.cwd(), "ffmpeg.exe");
+
+console.log("FFMPEG PATH:", FFMPEG_PATH);
+
+if (!existsSync(FFMPEG_PATH)) {
+  console.error("FFmpeg tidak ditemukan:", FFMPEG_PATH);
+}
+
 // PENYIMPANAN PROSES RECORDING
+// Harus berada di luar fungsi agar bisa diakses START dan STOP.
 const recordMap = new Map();
 
 // KEY UNIK USER DAN CAMERA
-const getRecordKey = (username, cameraId) => {
-  return `${username}:${cameraId}`;
-};
+const getRecordKey = (username, cameraId) => `${username}:${cameraId}`;
 
 // CEK KEPEMILIKAN KAMERA
 const getUserCamera = (userId, cameraId) => {
@@ -22,22 +34,17 @@ const getUserCamera = (userId, cameraId) => {
       `
       SELECT DISTINCT c.*
       FROM cameras c
-      JOIN groupdetails gd
-        ON gd.cameraid = c.cameraid
-      JOIN groups g
-        ON g.groupid = gd.idgroup
-      JOIN streamings s
-        ON s.streamingid = g.idstreaming
+      JOIN groupdetails gd ON gd.cameraid = c.cameraid
+      JOIN groups g ON g.groupid = gd.idgroup
+      JOIN streamings s ON s.streamingid = g.idstreaming
       WHERE s.userid = ?
         AND c.cameraid = ?
-      `,
+    `,
     )
     .get(userId, cameraId);
 };
 
-// ======================================
 // START RECORDING
-// ======================================
 export const startRecording = (req, res) => {
   try {
     const user = req.session.user;
@@ -49,7 +56,6 @@ export const startRecording = (req, res) => {
       });
     }
 
-    // ID kamera sekarang TEXT, bukan INTEGER
     const id = String(req.params.id || "").trim();
     const username = user.username;
 
@@ -57,6 +63,13 @@ export const startRecording = (req, res) => {
       return res.status(400).json({
         success: false,
         message: "ID kamera tidak valid",
+      });
+    }
+
+    if (!existsSync(FFMPEG_PATH)) {
+      return res.status(500).json({
+        success: false,
+        message: "FFmpeg tidak ditemukan",
       });
     }
 
@@ -100,8 +113,9 @@ export const startRecording = (req, res) => {
 
     console.log(`Start recording ${cam.name} --> ${username}/${filename}`);
 
-    const rec = spawn("ffmpeg", args, {
+    const rec = spawn(FFMPEG_PATH, args, {
       stdio: ["pipe", "ignore", "pipe"],
+      windowsHide: true,
     });
 
     const recObj = {
@@ -111,6 +125,7 @@ export const startRecording = (req, res) => {
       user: username,
       cameraId: id,
       stopping: false,
+      started: false,
     };
 
     recordMap.set(recordKey, recObj);
@@ -119,9 +134,22 @@ export const startRecording = (req, res) => {
       console.log("[FFmpeg Recording]", data.toString().trim());
     });
 
+    rec.on("spawn", () => {
+      recObj.started = true;
+      console.log("FFmpeg recording process berhasil dijalankan");
+    });
+
     rec.on("error", (err) => {
       console.error("FFmpeg Recording Error:", err);
       recordMap.delete(recordKey);
+
+      if (!res.headersSent) {
+        return res.status(500).json({
+          success: false,
+          message: "Gagal menjalankan FFmpeg",
+          error: err.message,
+        });
+      }
     });
 
     rec.on("close", (code, signal) => {
@@ -150,9 +178,7 @@ export const startRecording = (req, res) => {
   }
 };
 
-// ======================================
 // STOP RECORDING
-// ======================================
 export const stopRecording = (req, res) => {
   try {
     const user = req.session.user;
@@ -164,7 +190,6 @@ export const stopRecording = (req, res) => {
       });
     }
 
-    // ID kamera sekarang TEXT, bukan INTEGER
     const id = String(req.params.id || "").trim();
     const username = user.username;
 
@@ -192,6 +217,15 @@ export const stopRecording = (req, res) => {
       });
     }
 
+    if (recObj.proc.exitCode !== null || recObj.proc.killed) {
+      recordMap.delete(recordKey);
+
+      return res.status(400).json({
+        success: false,
+        message: "Proses recording sudah berhenti",
+      });
+    }
+
     recObj.stopping = true;
 
     console.log(`Stop recording ${id} oleh ${username}`);
@@ -199,7 +233,6 @@ export const stopRecording = (req, res) => {
     const inputFile = recObj.filepath;
     const outputFile = inputFile.replace(/\.ts$/i, ".mp4");
 
-    // Tunggu FFmpeg selesai menulis file TS
     recObj.proc.once("close", (code) => {
       if (code !== 0) {
         recordMap.delete(recordKey);
@@ -214,7 +247,7 @@ export const stopRecording = (req, res) => {
       console.log(`Konversi ${inputFile} -> ${outputFile}`);
 
       const conv = spawn(
-        "ffmpeg",
+        FFMPEG_PATH,
         [
           "-i",
           inputFile,
@@ -231,6 +264,7 @@ export const stopRecording = (req, res) => {
         ],
         {
           stdio: ["ignore", "ignore", "pipe"],
+          windowsHide: true,
         },
       );
 
@@ -282,7 +316,7 @@ export const stopRecording = (req, res) => {
     });
 
     // Perintahkan FFmpeg menyelesaikan file TS
-    recObj.proc.stdin.write("q\n");
+    recObj.proc.stdin.end("q\n");
   } catch (error) {
     console.error("STOP RECORDING ERROR:", error);
 

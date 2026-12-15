@@ -1,29 +1,33 @@
 import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
+import { app as electronApp } from "electron";
 import db from "../database/sqlite.js";
 
 let mediamtxProcess = null;
 
-// Lokasi project
-const BASE_DIR = process.cwd();
+// Lokasi MediaMTX
+const BASE_DIR = electronApp.isPackaged
+  ? process.resourcesPath
+  : process.cwd();
 
-// Lokasi konfigurasi di folder app
-const CONFIG_PATH = path.join(BASE_DIR, "app", "mediamtx.yml");
-
-// Lokasi executable MediaMTX
+// Lokasi executable
 const MEDIAMTX_PATH = path.join(BASE_DIR, "mediamtx.exe");
+
+// Lokasi konfigurasi yang bisa ditulis
+const CONFIG_PATH = path.join(
+  electronApp.getPath("userData"),
+  "mediamtx.yml",
+);
 
 // Generate konfigurasi MediaMTX
 export function generateMediaMTX() {
   const cams = db
-    .prepare(
-      `
-    SELECT cameraid, rtsp
-    FROM cameras
-    ORDER BY cameraid ASC
-  `,
-    )
+    .prepare(`
+      SELECT cameraid, rtsp
+      FROM cameras
+      ORDER BY cameraid ASC
+    `)
     .all();
 
   let config = `webrtc: yes
@@ -45,17 +49,15 @@ paths:
 `;
   });
 
-  // Pastikan folder app tersedia
   fs.mkdirSync(path.dirname(CONFIG_PATH), {
     recursive: true,
   });
 
-  console.log("DATA CAMERA:");
-  console.log(cams);
-
   fs.writeFileSync(CONFIG_PATH, config);
 
-  console.log("MediaMTX config generated:", CONFIG_PATH);
+  console.log("DATA CAMERA:", cams);
+  console.log("MediaMTX executable:", MEDIAMTX_PATH);
+  console.log("MediaMTX config:", CONFIG_PATH);
 }
 
 // Start MediaMTX
@@ -65,17 +67,35 @@ export function startMediaMTX() {
     return;
   }
 
-  mediamtxProcess = spawn(MEDIAMTX_PATH, [CONFIG_PATH], {
-    cwd: BASE_DIR,
-    windowsHide: true,
-  });
+  // Periksa executable
+  if (!fs.existsSync(MEDIAMTX_PATH)) {
+    console.error("MediaMTX executable tidak ditemukan:", MEDIAMTX_PATH);
+    return;
+  }
+
+  // Periksa konfigurasi
+  if (!fs.existsSync(CONFIG_PATH)) {
+    console.error("MediaMTX config tidak ditemukan:", CONFIG_PATH);
+    return;
+  }
+
+  console.log("Menjalankan MediaMTX...");
+
+  mediamtxProcess = spawn(
+    MEDIAMTX_PATH,
+    [CONFIG_PATH],
+    {
+      cwd: BASE_DIR,
+      windowsHide: true,
+    },
+  );
 
   mediamtxProcess.stdout.on("data", (data) => {
     console.log("[MediaMTX]", data.toString());
   });
 
   mediamtxProcess.stderr.on("data", (data) => {
-    console.log("[MediaMTX ERROR]", data.toString());
+    console.error("[MediaMTX ERROR]", data.toString());
   });
 
   mediamtxProcess.on("error", (error) => {

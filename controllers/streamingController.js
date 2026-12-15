@@ -378,7 +378,7 @@ export const saveGroup = async (req, res) => {
       console.log("USER ID:", userId);
 
       req.flash("msg", "ID streaming atau user tidak ditemukan");
-      return res.redirect("/");
+      return res.redirect("/dronecam");
     }
 
     // Pastikan streaming milik user
@@ -394,7 +394,7 @@ export const saveGroup = async (req, res) => {
 
     if (!stream) {
       req.flash("msg", "Streaming tidak ditemukan");
-      return res.redirect("/");
+      return res.redirect("/dronecam");
     }
 
     const camArray = (Array.isArray(cameraIds) ? cameraIds : [cameraIds])
@@ -444,12 +444,12 @@ export const saveGroup = async (req, res) => {
 
     req.flash("msg2", "Group berhasil dibuat dan kamera ditambahkan!");
 
-    return res.redirect("/");
+    return res.redirect("/dronecam");
   } catch (error) {
     console.error("SAVE GROUP ERROR:", error);
 
     req.flash("msg", "Gagal menambahkan group: " + error.message);
-    return res.redirect("/");
+    return res.redirect("/droncam");
   }
 };
 

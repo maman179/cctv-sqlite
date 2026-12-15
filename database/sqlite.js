@@ -1,24 +1,28 @@
+
 import Database from "better-sqlite3";
 import path from "path";
-import { fileURLToPath } from "url";
 import fs from "fs";
+import { app } from "electron";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Lokasi database permanen
+const userDataPath = app.getPath("userData");
 
-const dbFolder = __dirname;
+const dbDir = path.join(userDataPath, "database");
 
-if (!fs.existsSync(dbFolder)) {
-  fs.mkdirSync(dbFolder, { recursive: true });
+// Pastikan folder tersedia
+if (!fs.existsSync(dbDir)) {
+  fs.mkdirSync(dbDir, { recursive: true });
 }
 
-const dbPath = path.join(dbFolder, "dronecam.db");
+// Lokasi file SQLite
+const dbPath = path.join(dbDir, "cctv.db");
 
+console.log("DATABASE PATH:", dbPath);
+
+// Koneksi SQLite
 const db = new Database(dbPath);
 
-db.pragma("journal_mode = WAL");
+// Aktifkan foreign key
 db.pragma("foreign_keys = ON");
-
-console.log("SQLite connected successfully");
 
 export default db;

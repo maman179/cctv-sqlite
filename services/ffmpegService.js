@@ -1,6 +1,21 @@
 import { spawn } from "child_process";
 import { WebSocketServer } from "ws";
 import db from "../database/sqlite.js";
+import fs from "fs";
+import path from "path";
+import { app as electronApp } from "electron";
+import { fileURLToPath } from "url";
+
+// Lokasi FFmpeg
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const FFMPEG_PATH = electronApp.isPackaged
+  ? path.join(process.resourcesPath, "ffmpeg.exe")
+  : path.join(__dirname, "..", "ffmpeg.exe");
+
+console.log("FFMPEG PATH:", FFMPEG_PATH);
+console.log("FFMPEG EXISTS:", fs.existsSync(FFMPEG_PATH));
 
 // Penyimpanan FFmpeg dan WebSocket setiap kamera
 const ffmpegMap = new Map();
@@ -90,9 +105,10 @@ export function startCameraPipeline(cam) {
 
   console.log(`Start FFmpeg kamera ${camId}`);
 
-  const ff = spawn("ffmpeg", args, {
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const ff = spawn(FFMPEG_PATH, args, {
+  stdio: ["ignore", "pipe", "pipe"],
+  windowsHide: true,
+});
 
   ffmpegMap.set(camId, ff);
 

@@ -1,10 +1,12 @@
 {
   "name": "firmware-onvif",
   "version": "1.0.0",
-  "description": "",
+  "description": "Aplikasi CCTV berbasis Electron, SQLite dan ONVIF",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dev": "nodemon main.js",
+    "build": "electron-builder --win"
   },
   "keywords": [],
   "author": "",
@@ -22,7 +24,6 @@
     "crypto": "^1.0.1",
     "dotenv": "^17.2.3",
     "ejs": "^3.1.6",
-    "electron": "^39.2.7",
     "express": "^4.21.2",
     "express-ejs-layouts": "^2.5.1",
     "express-session": "^1.18.2",
@@ -45,6 +46,39 @@
     "xml2js": "^0.6.2"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "electron-builder": "^26.18.0",
+    "electron": "^39.2.7"
+  },
+  "build": {
+    "appId": "com.cctv.cctv",
+    "productName": "CCTV",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": true,
+    "files": [
+      "**/*",
+      "!dist/**/*",
+      "!.env",
+      "!records/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "mediamtx.exe",
+        "to": "mediamtx.exe"
+      },
+      {
+        "from": "ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

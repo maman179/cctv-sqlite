@@ -1,4 +1,6 @@
 import express from "express";
+import { app as electronApp } from "electron";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
@@ -40,8 +42,23 @@ const app = express();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const PORT = process.env.PORT;
-const RECORDS_DIR = path.join(__dirname, "records");
+// ROOT PROJECT
+const ROOT_DIR = path.resolve(__dirname, "..");
+
+// KONFIGURASI PORT
+const PORT = Number(process.env.PORT) || 3001;
+
+// LOKASI FOLDER
+const VIEWS_DIR = path.join(ROOT_DIR, "views");
+const PUBLIC_DIR = path.join(ROOT_DIR, "public");
+const NODE_MODULES_DIR = path.join(ROOT_DIR, "node_modules");
+const CLIENT_DIST = path.join(ROOT_DIR, "client-dist");
+
+// RECORDS disimpan di AppData Electron
+const RECORDS_DIR = path.join(electronApp.getPath("userData"), "records");
+
+// Pastikan folder tersedia
+fs.mkdirSync(RECORDS_DIR, { recursive: true });
 
 // LOAD CAMERA
 const cameras = await loadCameras();
@@ -86,9 +103,10 @@ app.use((req, res, next) => {
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(methodOverride("_method"));
+app.use(express.static(PUBLIC_DIR));
 app.set("view engine", "ejs");
+app.set("views", VIEWS_DIR);
 app.use(expressLayouts);
-app.use(express.static("public"));
 app.set("layout", "layouts/main-layouts");
 
 // Static folder records
@@ -96,7 +114,10 @@ app.use("/records", express.static(RECORDS_DIR));
 app.use("/records", express.static(path.join(process.cwd(), "records")));
 
 // GSAP
-app.use("/gsap", express.static("node_modules/gsap/dist"));
+app.use("/gsap", express.static(path.join(NODE_MODULES_DIR, "gsap", "dist")));
+
+// REACT FRONTEND
+app.use(express.static(CLIENT_DIST));
 
 // ROUTES
 app.use("/", authRoutes);
@@ -128,13 +149,21 @@ cameras.forEach((cam) => {
 });
 
 // START SERVER
-app.listen(PORT, async () => {
+const server = app.listen(PORT, "0.0.0.0", async () => {
   const ip = getLocalIP();
 
   console.log("🚀 Server running at:");
   console.log(` -> http://localhost:${PORT}`);
-  console.log(` -> http://${ip}:${PORT} (🌐 akses dari HP dalam satu WiFi)`);
+  console.log(` -> http://${ip}:${PORT}`);
 
-  await generateMediaMTX();
-  await startMediaMTX();
+  try {
+    await generateMediaMTX();
+    await startMediaMTX();
+
+    console.log("✅ MediaMTX berhasil dijalankan");
+  } catch (error) {
+    console.error("❌ MediaMTX error:", error);
+  }
 });
+
+export default server;

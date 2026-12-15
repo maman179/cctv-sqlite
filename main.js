@@ -27,11 +27,19 @@ let mainWindow;
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
-    height: 800,
+    height: 1200,
+
+    icon: path.join(app.getAppPath(), "public", "img", "cctv.png"),
     autoHideMenuBar: true, // ✅ sembunyikan menu bar
     webPreferences: {
+      preload: path.join(app.getAppPath(), "preload.js"),
       contextIsolation: true,
+      nodeIntegration: false,
     },
+  });
+
+  mainWindow.webContents.on("did-fail-load", (event, code, description) => {
+    console.error("Gagal membuka halaman:", code, description);
   });
 
   // hilangkan menu bar total

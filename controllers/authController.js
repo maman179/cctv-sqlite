@@ -62,7 +62,7 @@ export const login = async (req, res) => {
     await generateMediaMTX();
     await startMediaMTX();
 
-    res.redirect("/");
+    res.redirect("/dronecam");
   } catch (err) {
     console.error("ERROR LOGIN:", err);
     req.flash("error", "Terjadi kesalahan saat login");

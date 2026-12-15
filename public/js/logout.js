@@ -22,7 +22,7 @@ document.querySelectorAll(".logoutBtn").forEach((button) => {
         const data = await response.json();
 
         if (data.success) {
-          window.location.href = "/login";
+          window.location.href = "/";
         } else {
           Swal.fire("Gagal!", data.message, "error");
         }

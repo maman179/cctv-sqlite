@@ -22,7 +22,7 @@ import { authRequired } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
 // DAFTAR KAMERA
-router.get("/", authRequired, cameraList);
+router.get("/list", authRequired, cameraList);
 
 // SCAN ONVIF
 router.get("/scan", authRequired, scanCamera);

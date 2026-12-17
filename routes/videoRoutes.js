@@ -1,7 +1,6 @@
 import express from "express";
 import fs from "fs";
 import path from "path";
-
 import { videoList } from "../controllers/videoController.js";
 import { authRequired } from "../middleware/authMiddleware.js";
 

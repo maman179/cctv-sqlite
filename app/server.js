@@ -127,7 +127,6 @@ app.use("/", homeRoutes);
 app.use("/live", liveRoutes);
 
 app.use("/", cameraRoutes);
-app.use("/list", cameraRoutes);
 
 app.use("/", streamingRoutes);
 

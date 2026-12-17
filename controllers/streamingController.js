@@ -68,9 +68,7 @@ export const saveStreaming = (req, res) => {
   }
 };
 
-// ======================================
 // FORM EDIT GROUP
-// ======================================
 export const editGroupForm = (req, res) => {
   try {
     const userId = req.session.user?.id;

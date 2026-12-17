@@ -4,9 +4,7 @@ import db from "../database/sqlite.js";
 // STATUS SCAN NVR PER USER
 const nvrScanStatus = new Map();
 
-// ======================================
 // DETEKSI MEREK NVR
-// ======================================
 const detectNVRBrand = (manufacturer = "", model = "", name = "") => {
   const identity = `${manufacturer} ${model} ${name}`.toLowerCase();
 
@@ -21,9 +19,7 @@ const detectNVRBrand = (manufacturer = "", model = "", name = "") => {
   return "Unknown";
 };
 
-// ======================================
 // CEK APAKAH PERANGKAT NVR
-// ======================================
 const isNVRDevice = (manufacturer, model, name) => {
   const identity = `${manufacturer} ${model} ${name}`.toLowerCase();
 
@@ -35,9 +31,7 @@ const isNVRDevice = (manufacturer, model, name) => {
   );
 };
 
-// ======================================
 // UPDATE STATUS SCAN
-// ======================================
 const updateScanStatus = (username, data) => {
   const current = nvrScanStatus.get(username) || {};
 
@@ -47,9 +41,7 @@ const updateScanStatus = (username, data) => {
   });
 };
 
-// ======================================
 // SIMPAN ATAU UPDATE NVR
-// ======================================
 const saveNVR = (data) => {
   const existing = db
     .prepare(
@@ -138,18 +130,14 @@ const saveNVR = (data) => {
   };
 };
 
-// ======================================
 // PROSES SCAN DI BACKGROUND
-// ======================================
 const executeNVRScan = async (userId, username) => {
   let savedCount = 0;
   let updatedCount = 0;
   let skippedCount = 0;
 
+  // MEMULAI ONVIF PROBE
   try {
-    // ======================================
-    // 1. MEMULAI ONVIF PROBE
-    // ======================================
     updateScanStatus(username, {
       scanning: true,
       progress: 5,
@@ -202,9 +190,7 @@ const executeNVRScan = async (userId, username) => {
       message: `Ditemukan ${devices.length} perangkat. Memeriksa perangkat...`,
     });
 
-    // ======================================
-    // 2. JIKA TIDAK ADA PERANGKAT
-    // ======================================
+    // JIKA PERANGKAT TIDAK DITEMUKAN
     if (devices.length === 0) {
       updateScanStatus(username, {
         scanning: false,
@@ -219,9 +205,7 @@ const executeNVRScan = async (userId, username) => {
       return;
     }
 
-    // ======================================
-    // 3. PROSES SETIAP PERANGKAT
-    // ======================================
+    // PROSES SETIAP PERANGKAT
     const totalDevices = devices.length;
 
     for (let i = 0; i < totalDevices; i++) {
@@ -236,9 +220,7 @@ const executeNVRScan = async (userId, username) => {
         }
 
         const url = new URL(xaddr);
-
         const ip = url.hostname;
-
         const port = url.port || (url.protocol === "https:" ? "443" : "80");
 
         let manufacturer = "";
@@ -248,9 +230,7 @@ const executeNVRScan = async (userId, username) => {
 
         const name = item.name || `NVR ${ip}`;
 
-        // ======================================
         // UPDATE PROGRESS
-        // ======================================
         const progress = 20 + Math.round(((i + 1) / totalDevices) * 65);
 
         updateScanStatus(username, {
@@ -259,9 +239,7 @@ const executeNVRScan = async (userId, username) => {
           message: `Memeriksa perangkat ${ip} (${i + 1}/${totalDevices})...`,
         });
 
-        // ======================================
         // 4. AMBIL INFORMASI ONVIF
-        // ======================================
         try {
           const device = new onvif.OnvifDevice({
             xaddr,
@@ -284,9 +262,7 @@ const executeNVRScan = async (userId, username) => {
           );
         }
 
-        // ======================================
-        // 5. IDENTIFIKASI MEREK
-        // ======================================
+        // IDENTIFIKASI MEREK
         const brand = detectNVRBrand(manufacturer, model, name);
 
         console.log("[NVR SCAN] Perangkat:", {
@@ -297,9 +273,7 @@ const executeNVRScan = async (userId, username) => {
           brand,
         });
 
-        // ======================================
-        // 6. FILTER NVR
-        // ======================================
+        // FILTER NVR
         if (!isNVRDevice(manufacturer, model, name)) {
           console.log(`[NVR SCAN] ${ip} bukan NVR`);
 
@@ -307,9 +281,7 @@ const executeNVRScan = async (userId, username) => {
           continue;
         }
 
-        // ======================================
-        // 7. SIMPAN DATABASE
-        // ======================================
+        // SIMPAN ke DATABASE
         const result = saveNVR({
           userid: userId,
           name,
@@ -335,9 +307,7 @@ const executeNVRScan = async (userId, username) => {
       }
     }
 
-    // ======================================
-    // 8. SCAN SELESAI
-    // ======================================
+    // SCAN SELESAI
     updateScanStatus(username, {
       scanning: false,
       progress: 100,
@@ -368,9 +338,7 @@ const executeNVRScan = async (userId, username) => {
   }
 };
 
-// ======================================
 // START SCAN NVR
-// ======================================
 export const scanNVR = (req, res) => {
   const userId = req.session.user?.id;
   const username = req.session.user?.username;
@@ -419,9 +387,7 @@ export const scanNVR = (req, res) => {
   });
 };
 
-// ======================================
 // API PROGRESS SCAN NVR
-// ======================================
 export const getNVRScanProgress = (req, res) => {
   const username = req.session.user?.username;
 
@@ -446,9 +412,7 @@ export const getNVRScanProgress = (req, res) => {
   return res.json(status);
 };
 
-// ======================================
 // DAFTAR NVR
-// ======================================
 export const nvrList = (req, res) => {
   try {
     const userId = req.session.user?.id;

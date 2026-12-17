@@ -1,5 +1,5 @@
 {
-  "name": "firmware-onvif",
+  "name": "CCTV Monitoring Application",
   "version": "1.0.0",
   "description": "Aplikasi CCTV berbasis Electron, SQLite dan ONVIF",
   "main": "main.js",

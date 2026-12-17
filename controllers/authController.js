@@ -29,14 +29,7 @@ export const loginPage = (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-
-    const user = db
-      .prepare(
-        `
-      SELECT * FROM users WHERE email = ?
-    `,
-      )
-      .get(email);
+    const user = db.prepare(`SELECT * FROM users WHERE email = ?`).get(email);
 
     if (!user) {
       req.flash("error", "Email tidak terdaftar, Silakan Registrasi");

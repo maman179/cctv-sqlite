@@ -5,10 +5,6 @@ import { restartMediaMTX } from "../services/mediamtxService.js";
 import { reloadFFmpeg } from "../services/ffmpegService.js";
 import { randomBytes } from "crypto";
 
-// =====================================================
-// HELPER
-// =====================================================
-
 // STATUS SCAN ONVIF
 const scanStatus = new Map();
 
@@ -62,10 +58,7 @@ const getUserCamera = (cameraId, userId) => {
     .get(cameraId, userId);
 };
 
-// =====================================================
 // DAFTAR KAMERA
-// =====================================================
-
 export const cameraList = (req, res) => {
   try {
     const userId = req.session.user?.id;
@@ -423,10 +416,7 @@ export const saveScannedCamera = async (req, res) => {
   }
 };
 
-// =====================================================
 // VALIDASI EDIT KAMERA
-// =====================================================
-
 export const validateUpdateCamera = [
   body("name").trim().notEmpty().withMessage("Nama kamera wajib diisi"),
 
@@ -481,10 +471,7 @@ export const validateUpdateCamera = [
   }),
 ];
 
-// =====================================================
 // FORM EDIT KAMERA
-// =====================================================
-
 export const editCameraForm = (req, res) => {
   try {
     const userId = req.session.user?.id;
@@ -519,10 +506,7 @@ export const editCameraForm = (req, res) => {
   }
 };
 
-// =====================================================
 // UPDATE KAMERA
-// =====================================================
-
 export const updateCamera = async (req, res) => {
   try {
     const userId = req.session.user?.id;

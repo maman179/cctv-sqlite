@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 dotenv.config({
   path: path.join(process.cwd(), ".env"),
 });
+
 process.on("unhandledRejection", (reason, promise) => {
   console.error("\n❌ UNHANDLED PROMISE REJECTION");
   console.error("Reason:", reason);
@@ -17,10 +18,11 @@ process.on("uncaughtException", (error) => {
   console.error("\n❌ UNCAUGHT EXCEPTION");
   console.error(error.stack || error);
 });
+
 // pengganti __dirname di ES Module
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const URL = process.env.URL || "http://localhost:3001";
+const URL = process.env.LOCAL_IP;
 
 let mainWindow;
 
